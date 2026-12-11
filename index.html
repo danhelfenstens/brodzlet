@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brodzlet</title>
+<meta name="claude:search" content="Brodzlet is a free flashcard study site for a class's Constitution review guide. Pick the full deck, a starred deck or one of fifteen topic decks, flip index cards or answer them as multiple choice, star the hard ones, shuffle, and step through with buttons, arrow keys or swipes. It opens with a video-game style intro and title screen, then shows a ruled index card on a bright blue desk with a cartoon teacher in the corner who heckles you, like a homemade Quizlet-style flashcard app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="intro" id="intro" role="dialog" aria-label="Brodzlet title screen">
+  <div class="scan"></div>
+  <button class="mute introMute" data-sfx="own" aria-label="Mute sound" aria-pressed="false">🔊</button>
+  <section class="scene gate" id="gate">
+    <p class="gatego">Click to start</p>
+    <p class="gatehint">Sound on · mute anytime with 🔊</p>
+  </section>
+  <section class="scene credits" id="credits" hidden>
+    <img src="assets/daniel.webp" alt="Daniel Silva, in a suit, hands steepled" class="dev">
+    <div class="credit">
+      <p class="studio">Daniel Silva Studios</p>
+      <p class="with">in conjunction with Claude</p>
+    </div>
+  </section>
+  <section class="scene title" id="titleScene" hidden>
+    <h2 class="big">Brodzlet</h2>
+    <p class="sub" id="sub">Don't get Brodrecht'd.</p>
+    <button class="start" id="start" data-sfx="own">Press Start</button>
+  </section>
+  <p class="skip" id="skip">Click or press any key to skip</p>
+</div>
+<header class="band top">
+  <div class="wrap head">
+    <div>
+      <h1 class="logo">Brodzlet</h1>
+      <p class="tag">Don't get Brodrecht'd.</p>
+    </div>
+    <div class="headr">
+      <p class="setname" id="setTitle">Constitution Review</p>
+      <button class="mute" data-sfx="own" aria-label="Mute sound" aria-pressed="false">🔊</button>
+    </div>
+  </div>
+</header>
+
+<main class="band desk">
+  <div class="wrap">
+    <div class="controls">
+      <label class="pick">
+        <span class="lbl">Deck</span>
+        <select id="deck"></select>
+      </label>
+      <div class="toggles">
+        <button class="tog" id="mcMode" aria-pressed="false">Multiple choice</button>
+        <button class="tog" id="shuffle" aria-pressed="false">Shuffle</button>
+        <button class="tog" id="hideWhere" aria-pressed="false">Hide “Where?” cards</button>
+        <button class="tog plain" id="restart">Start over</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <button class="star" id="star" data-sfx="own" aria-pressed="false" aria-label="Star this card" title="Star this card">☆</button>
+      <button class="card" id="card" data-sfx="own" aria-live="polite" aria-label="Flashcard. Press to flip.">
+        <span class="inner">
+          <span class="face front">
+            <span class="meta" id="metaF"></span>
+            <span class="text q" id="qText"></span>
+            <span class="hint">Tap or press space to flip</span>
+          </span>
+          <span class="face back">
+            <span class="meta" id="metaB"></span>
+            <span class="text a" id="aText"></span>
+            <span class="note" id="note" hidden></span>
+          </span>
+        </span>
+      </button>
+      <div class="face mcp" id="mc" hidden>
+        <span class="meta" id="metaM"></span>
+        <p class="text q" id="mcQ"></p>
+        <div class="opts" id="opts" role="group" aria-label="Answer choices"></div>
+        <div class="fb" id="fb" hidden aria-live="polite">
+          <p class="verdict" id="verdict"></p>
+          <p class="full" id="full"></p>
+          <p class="note" id="mcNote" hidden></p>
+        </div>
+        <p class="score" id="score"></p>
+      </div>
+      <p class="empty" id="empty" hidden>No cards in this deck with these settings.</p>
+    </div>
+
+    <div class="nav">
+      <button class="arrow" id="prev" aria-label="Previous card">← Prev</button>
+      <div class="count">
+        <span id="pos">1</span> / <span id="total">0</span>
+        <span class="bar"><span id="fill"></span></span>
+      </div>
+      <button class="arrow" id="next" aria-label="Next card">Next →</button>
+    </div>
+    <p class="keys"><span id="keysCards">Keys: space or enter flips · ← → move · S shuffles · T stars · M multiple choice</span><span id="keysMc" hidden>Keys: 1–4 answer · enter or → next · ← back · T stars · M flashcards</span></p>
+  </div>
+</main>
+
+<aside class="brod" id="brod">
+  <p class="bubble" id="bubble" hidden></p>
+  <button class="brodbtn" id="brodBtn" data-sfx="own" aria-label="Dr. Brod. Click him if you dare.">
+    <img src="assets/brod.webp" alt="Chibi Dr. Brodrecht" width="413" height="520">
+  </button>
+</aside>
+
+<footer class="band foot">
+  <div class="wrap">Made by students, for students. Answers come from the class review guide; check anything that looks off with your notes.</div>
+</footer>
+
+<script src="sound.js"></script>
+<script src="sets/constitution.js"></script>
+<script src="app.js"></script>
+<script src="intro.js"></script>
+<script src="brod.js"></script>
+</body>
+</html>
