@@ -67,7 +67,7 @@
     const c = audio(); if (!c) return;
     const t = c.currentTime;
     if (on && !droneNodes) {
-      const out = c.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.5, t + 2);
+      const out = c.createGain(); out.gain.setValueAtTime(0.2, t); out.gain.linearRampToValueAtTime(0.5, t + 0.35);  // audible right away, quick swell
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380; lp.Q.value = 2;
       const lfo = c.createOscillator(), lfoGain = c.createGain();
       lfo.frequency.value = 0.18; lfoGain.gain.value = 140;

@@ -59,8 +59,16 @@
   if (sfx().muted) showCredits(); else skip.textContent = '';
 
   start.addEventListener('click', e => { e.stopPropagation(); begin(); });
+  // Start on press-down (not release) so the drone kicks in instantly.
+  let gateAt = 0;
+  intro.addEventListener('pointerdown', e => {
+    if (stage !== 'gate' || e.target.closest('.mute')) return;
+    gateAt = Date.now();
+    showCredits();
+  });
   intro.addEventListener('click', e => {
     if (e.target.closest('.mute')) return;
+    if (Date.now() - gateAt < 600) return;   // the release of the press that started it
     if (stage === 'start') begin(); else advance();
   });
   document.addEventListener('keydown', e => {
