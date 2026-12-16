@@ -34,6 +34,8 @@
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(t); no(new Error(status)); }
       });
     });
+    emit();                                // show the list right away, even when it's empty
+    setTimeout(emit, 1500);                // and again once presence has settled
     return {
       announce: info => info ? ch.track(info) : ch.untrack(),
       close() { try { ch.untrack(); client.removeChannel(ch); } catch (e) {} }
