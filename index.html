@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brodzlet</title>
-<meta name="claude:search" content="Brodzlet is a free flashcard study site for a class's Constitution review guide. Pick the full deck, a starred deck or one of fifteen topic decks, flip index cards or answer them as multiple choice, star the hard ones, shuffle, and step through with buttons, arrow keys or swipes. It opens with a video-game style intro and title screen, then shows a ruled index card on a bright blue desk with a cartoon teacher in the corner who heckles you, like a homemade Quizlet-style flashcard app.">
+<meta name="claude:search" content="Brodzlet is a free flashcard study site for a class's Constitution review guide. Pick the full deck, a starred deck or one of fifteen topic decks, flip index cards or answer them as multiple choice, star the hard ones, shuffle, and step through with buttons, arrow keys or swipes. It opens with a video-game style intro and title screen, then shows a ruled index card on a bright blue desk with a cartoon teacher in the corner who heckles you. A Battle mode lets classmates join a room with a code and race through quick multiple-choice sets, Kahoot style, like a homemade Quizlet-style flashcard app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="battle.css">
 </head>
 <body>
 <div class="intro" id="intro" role="dialog" aria-label="Brodzlet title screen">
@@ -40,6 +41,7 @@
     </div>
     <div class="headr">
       <p class="setname" id="setTitle">Constitution Review</p>
+      <button class="battleBtn" id="battleBtn">⚔ Battle</button>
       <button class="mute" data-sfx="own" aria-label="Mute sound" aria-pressed="false">🔊</button>
     </div>
   </div>
@@ -109,6 +111,8 @@
   </button>
 </aside>
 
+<div class="battle" id="battle" hidden></div>
+
 <footer class="band foot">
   <div class="wrap">Made by students, for students. Answers come from the class review guide; check anything that looks off with your notes.</div>
 </footer>
@@ -118,5 +122,8 @@
 <script src="app.js"></script>
 <script src="intro.js"></script>
 <script src="brod.js"></script>
+<script src="supabase-config.js"></script>
+<script src="net.js"></script>
+<script src="battle.js"></script>
 </body>
 </html>

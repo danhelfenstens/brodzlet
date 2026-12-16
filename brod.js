@@ -29,6 +29,7 @@
     idleT = setTimeout(() => {
       if (intro && !intro.hidden) { resetIdle(); return; }   // not during the title screen
       if (document.hidden) { resetIdle(); return; }           // not while the tab is in the background
+      if (document.body.classList.contains('battling')) return; // not during a battle
       say('Hurry up, turtle boy!', 'bob');
       // No new timer here: he waits until you do something before he can nag again.
     }, IDLE_MS);

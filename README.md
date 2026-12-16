@@ -27,6 +27,25 @@ You can also just double-click `index.html` to try it on your computer.
 - `intro.js`: the title sequence
 - `brod.js`: Dr. Brod and his lines
 - `sound.js`: sound effects and the title drone (made in code, no audio files)
+- `battle.js`, `battle.css`: Battle mode (Duel and Battle Royale)
+- `net.js`: battle networking through Supabase Realtime (broadcast channels, no tables)
+- `supabase-config.js`: the Supabase project URL and publishable key (public by design; never put the secret key here)
+
+## Battle mode
+
+Click ⚔ Battle. The host picks Duel (2 players, one random set) or Battle Royale (10 sets, each from a
+different random category) and gets a 4-letter room code. Friends open the site, click ⚔ Battle and type the code,
+or use the host's invite link. The host's browser runs the room, so the host must keep that tab open.
+
+Scoring per set of 5 (40 seconds): 200 for a first-try answer, 100 on the second try, 0 after two misses,
+times a speed bonus from x1.0 (instant) to x0.5 (all 40 seconds). Each wrong answer locks you out for 3 seconds.
+Scores are reported by each player's browser, so it is an honor system.
+
+To test on one computer without Supabase, open the site with `?local` at the end of the address
+(for example `index.html?local`) in two tabs: the tabs talk to each other directly.
+
+Free Supabase projects pause after about a week without use. If battles won't connect after a break,
+open the Supabase dashboard and restore the project.
 - `assets/`: the portrait and Dr. Brod images
 - `sets/constitution.js`: all 356 cards, with multiple-choice options
 

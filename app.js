@@ -199,7 +199,8 @@
   $('restart').addEventListener('click', () => build(0));
 
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'SELECT' || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (document.body.classList.contains('battling')) return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key.toLowerCase();
     if (e.key === 'ArrowRight') { go(1); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { go(-1); e.preventDefault(); }
