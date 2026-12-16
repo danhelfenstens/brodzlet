@@ -12,21 +12,55 @@
     document.head.append(s);
   });
 
-  // Shared "lobby" listing open rooms. Hosts announce their room; everyone on the Battle
-  // menu watches. Online it uses Supabase presence, so a room vanishes when its host leaves.
+  // Shared "lobby" listing open rooms, built on plain broadcast messages (the same thing
+  // battles use). Hosts post their room every few seconds and answer "who's open?" right away;
+  // people on the Battle menu ask when they arrive and every few seconds after. A room drops
+  // off the list when its host says goodbye or goes quiet for 12 seconds.
+  function makeLobby(post, listen, close, onRooms) {
+    const rooms = new Map();
+    let mine = null, beat = null, ask = null, sweep = null;
+    const emit = () => onRooms && onRooms([...rooms.values()].map(r => r.info));
+    listen(m => {
+      if (!m) return;
+      if (m.ask) { if (mine) post({ info: mine }); }
+      else if (m.info && m.info.code) { if (onRooms) { rooms.set(m.info.code, { info: m.info, at: Date.now() }); emit(); } }
+      else if (m.gone) { if (rooms.delete(m.gone)) emit(); }
+    });
+    if (onRooms) {
+      post({ ask: 1 });
+      ask = setInterval(() => post({ ask: 1 }), 5000);
+      sweep = setInterval(() => {
+        let changed = false;
+        for (const [c, r] of rooms) if (Date.now() - r.at > 12000) { rooms.delete(c); changed = true; }
+        if (changed) emit();
+      }, 1000);
+      setTimeout(emit, 0);                 // show "no open rooms" right away if nobody answers
+    }
+    const bye = () => { if (mine) post({ gone: mine.code }); };
+    addEventListener('pagehide', bye);
+    return {
+      announce(info) {
+        if (!info && mine) post({ gone: mine.code });
+        mine = info;
+        clearInterval(beat);
+        if (info) { post({ info }); beat = setInterval(() => post({ info: mine }), 4000); }
+      },
+      close() {
+        bye(); mine = null;
+        clearInterval(beat); clearInterval(ask); clearInterval(sweep);
+        removeEventListener('pagehide', bye);
+        close();
+      }
+    };
+  }
+
   async function lobbyOnline(onRooms) {
     await loadLib();
     const cfg = window.BRODZLET_SUPABASE;
     client = client || window.supabase.createClient(cfg.url, cfg.key);
-    const key = Math.random().toString(36).slice(2, 10);
-    const ch = client.channel('brodzlet-lobby', { config: { presence: { key } } });
-    const emit = () => {
-      if (!onRooms) return;
-      const st = ch.presenceState(), out = [];
-      for (const k in st) for (const meta of st[k]) if (meta && meta.code) out.push(meta);
-      onRooms(out);
-    };
-    ch.on('presence', { event: 'sync' }, emit);
+    const ch = client.channel('brodzlet-lobby', { config: { broadcast: { self: false, ack: false } } });
+    let handler = null;
+    ch.on('broadcast', { event: 'l' }, ({ payload }) => handler && handler(payload));
     await new Promise((ok, no) => {
       const t = setTimeout(() => no(new Error('Timed out')), 12000);
       ch.subscribe(status => {
@@ -34,42 +68,13 @@
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(t); no(new Error(status)); }
       });
     });
-    emit();                                // show the list right away, even when it's empty
-    setTimeout(emit, 1500);                // and again once presence has settled
-    return {
-      announce: info => info ? ch.track(info) : ch.untrack(),
-      close() { try { ch.untrack(); client.removeChannel(ch); } catch (e) {} }
-    };
+    return makeLobby(m => ch.send({ type: 'broadcast', event: 'l', payload: m }), f => { handler = f; },
+      () => { try { client.removeChannel(ch); } catch (e) {} }, onRooms);
   }
+
   function lobbyLocal(onRooms) {
     const bc = new BroadcastChannel('brodzlet-lobby');
-    const rooms = new Map();
-    let mine = null, beat = null, sweep = null;
-    const emit = () => onRooms && onRooms([...rooms.values()].map(r => r.info));
-    bc.onmessage = e => {
-      const m = e.data || {};
-      if (m.ask && mine) bc.postMessage({ info: mine });
-      else if (m.info) { rooms.set(m.info.code, { info: m.info, at: Date.now() }); emit(); }
-      else if (m.gone) { rooms.delete(m.gone); emit(); }
-    };
-    if (onRooms) {
-      bc.postMessage({ ask: 1 });
-      sweep = setInterval(() => {
-        let changed = false;
-        for (const [c, r] of rooms) if (Date.now() - r.at > 5000) { rooms.delete(c); changed = true; }
-        if (changed) emit();
-      }, 1000);
-      setTimeout(emit, 0);
-    }
-    return Promise.resolve({
-      announce(info) {
-        if (!info && mine) bc.postMessage({ gone: mine.code });
-        mine = info;
-        clearInterval(beat);
-        if (info) { bc.postMessage({ info }); beat = setInterval(() => bc.postMessage({ info: mine }), 2000); }
-      },
-      close() { if (mine) bc.postMessage({ gone: mine.code }); clearInterval(beat); clearInterval(sweep); bc.close(); }
-    });
+    return Promise.resolve(makeLobby(m => bc.postMessage(m), f => { bc.onmessage = e => f(e.data); }, () => bc.close(), onRooms));
   }
 
   window.BrodNet = {
