@@ -12,7 +12,67 @@
     document.head.append(s);
   });
 
+  // Shared "lobby" listing open rooms. Hosts announce their room; everyone on the Battle
+  // menu watches. Online it uses Supabase presence, so a room vanishes when its host leaves.
+  async function lobbyOnline(onRooms) {
+    await loadLib();
+    const cfg = window.BRODZLET_SUPABASE;
+    client = client || window.supabase.createClient(cfg.url, cfg.key);
+    const key = Math.random().toString(36).slice(2, 10);
+    const ch = client.channel('brodzlet-lobby', { config: { presence: { key } } });
+    const emit = () => {
+      if (!onRooms) return;
+      const st = ch.presenceState(), out = [];
+      for (const k in st) for (const meta of st[k]) if (meta && meta.code) out.push(meta);
+      onRooms(out);
+    };
+    ch.on('presence', { event: 'sync' }, emit);
+    await new Promise((ok, no) => {
+      const t = setTimeout(() => no(new Error('Timed out')), 12000);
+      ch.subscribe(status => {
+        if (status === 'SUBSCRIBED') { clearTimeout(t); ok(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(t); no(new Error(status)); }
+      });
+    });
+    return {
+      announce: info => info ? ch.track(info) : ch.untrack(),
+      close() { try { ch.untrack(); client.removeChannel(ch); } catch (e) {} }
+    };
+  }
+  function lobbyLocal(onRooms) {
+    const bc = new BroadcastChannel('brodzlet-lobby');
+    const rooms = new Map();
+    let mine = null, beat = null, sweep = null;
+    const emit = () => onRooms && onRooms([...rooms.values()].map(r => r.info));
+    bc.onmessage = e => {
+      const m = e.data || {};
+      if (m.ask && mine) bc.postMessage({ info: mine });
+      else if (m.info) { rooms.set(m.info.code, { info: m.info, at: Date.now() }); emit(); }
+      else if (m.gone) { rooms.delete(m.gone); emit(); }
+    };
+    if (onRooms) {
+      bc.postMessage({ ask: 1 });
+      sweep = setInterval(() => {
+        let changed = false;
+        for (const [c, r] of rooms) if (Date.now() - r.at > 5000) { rooms.delete(c); changed = true; }
+        if (changed) emit();
+      }, 1000);
+      setTimeout(emit, 0);
+    }
+    return Promise.resolve({
+      announce(info) {
+        if (!info && mine) bc.postMessage({ gone: mine.code });
+        mine = info;
+        clearInterval(beat);
+        if (info) { bc.postMessage({ info }); beat = setInterval(() => bc.postMessage({ info: mine }), 2000); }
+      },
+      close() { if (mine) bc.postMessage({ gone: mine.code }); clearInterval(beat); clearInterval(sweep); bc.close(); }
+    });
+  }
+
   window.BrodNet = {
+    lobby(onRooms) { return this.isLocal() ? lobbyLocal(onRooms) : lobbyOnline(onRooms); },
+
     isLocal: () => /[?&]local\b/.test(location.search) || !window.BRODZLET_SUPABASE,
 
     async open(code, me, { onMsg, onLeave }) {

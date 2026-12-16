@@ -82,3 +82,32 @@ body.battling{overflow:hidden}
 .bpodblock{width:100%;display:grid;place-items:center;border-radius:8px 8px 0 0;font:400 32px/1 "Archivo Black",Inter,sans-serif;color:#141a2e;box-shadow:4px 4px 0 #05081c}
 .p1 .bpodblock{height:120px;background:var(--hi)}.p2 .bpodblock{height:88px;background:#dfe4f5}.p3 .bpodblock{height:64px;background:#f2a65a}
 @media(max-width:600px){.bboard li{grid-template-columns:1.8em minmax(0,1fr) 3.6em 4.6em;padding:9px 10px}.bmove{display:none}.bduelrow{grid-template-columns:80px 1fr}.headr .setname{display:none}}
+
+/* ---------- Open rooms ---------- */
+.brooms{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.broom{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,.1)}
+.broominfo{flex:1;min-width:0}
+.broomname{margin:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.broommeta{margin:2px 0 0;font-size:14px;opacity:.75}
+.bempty{padding:12px 14px;border-radius:10px;border:2px dashed rgba(255,255,255,.25);opacity:.8;font-size:15px}
+.bcheck{display:flex;gap:10px;align-items:center;font-size:15px;cursor:pointer;min-height:36px}
+.bcheck input{width:20px;height:20px;accent-color:#e9ff4f}
+
+/* ---------- Chat ---------- */
+.bchatbtn{position:fixed;right:max(16px,3vw);bottom:18px;z-index:46;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:#e2483d;font-size:24px;cursor:pointer;box-shadow:4px 4px 0 #05081c}
+.bchatbtn[hidden]{display:none}
+.bbadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--hi);color:#141a2e;font:400 12px/22px "Archivo Black",Inter,sans-serif}
+.bbadge[hidden]{display:none}
+.bchat{position:fixed;right:max(16px,3vw);bottom:86px;z-index:46;width:min(340px,calc(100vw - 32px));height:min(420px,60vh);display:flex;flex-direction:column;background:#0e1640;border:2px solid rgba(255,255,255,.3);border-radius:14px;box-shadow:6px 6px 0 #05081c;overflow:hidden}
+.bchat[hidden]{display:none}
+.bchathead{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;border-bottom:1px solid rgba(255,255,255,.15)}
+.bchathead p{margin:0;font:400 15px/1 "Archivo Black",Inter,sans-serif}
+.bchatx{width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#fff;font-size:16px;cursor:pointer}
+.bchatlist{flex:1;list-style:none;margin:0;padding:10px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.35}
+.bchatlist li{overflow-wrap:anywhere}
+.bchatlist li.me b{color:var(--hi)}
+.bchatlist li.sys{font-size:13px;opacity:.6;font-style:italic}
+.bchatform{display:flex;gap:8px;padding:8px;border-top:1px solid rgba(255,255,255,.15)}
+.bchatin{flex:1;min-height:40px;padding:8px 10px;border-radius:8px;border:0;font:16px Inter,sans-serif}
+.btoast{position:fixed;right:max(16px,3vw);bottom:86px;z-index:46;max-width:min(320px,calc(100vw - 100px));margin:0;padding:10px 14px;border-radius:12px;background:#fff;color:#141a2e;font-weight:600;box-shadow:4px 4px 0 #05081c;animation:pop .25s cubic-bezier(.2,1.6,.4,1)}
+.btoast[hidden]{display:none}

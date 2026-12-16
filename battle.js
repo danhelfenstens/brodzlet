@@ -31,7 +31,21 @@
   const main = h('div', 'bmain');
   const lock = h('div', 'block');
   lock.hidden = true;
-  box.append(top, main, lock);
+  // chat
+  const chatBtn = h('button', 'bchatbtn', '💬');
+  chatBtn.setAttribute('aria-label', 'Open chat');
+  const badge = h('span', 'bbadge'); badge.hidden = true;
+  chatBtn.append(badge); chatBtn.hidden = true;
+  const chatBox = h('div', 'bchat'); chatBox.hidden = true;
+  const chatHead = h('div', 'bchathead');
+  chatHead.append(h('p', null, 'Room chat'), btn('✕', 'bchatx', () => toggleChat(false)));
+  const chatList = h('ul', 'bchatlist');
+  const chatForm = h('form', 'bchatform');
+  const chatIn = h('input', 'bchatin'); chatIn.maxLength = 200; chatIn.placeholder = 'Say something…'; chatIn.autocomplete = 'off';
+  chatForm.append(chatIn, h('button', 'bbtn small primary', 'Send'));
+  chatBox.append(chatHead, chatList, chatForm);
+  const toast = h('p', 'btoast'); toast.hidden = true;
+  box.append(top, main, lock, chatBtn, chatBox, toast);
 
   const screen = (...kids) => { main.textContent = ''; main.append(...kids); };
   const setCode = code => { codeTag.textContent = code ? 'Room ' + code : ''; };
@@ -46,7 +60,12 @@
   let lastBoard = null;
   let room = null;            // host only
 
-  try { myName = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+  let announcer = null;       // host: lists this room in the open-room list
+  let watcher = null;         // menu: watches the open-room list
+  let privateRoom = false;
+  const chat = { open: false, unread: 0, last: 0, toastT: null };
+
+  try { myName = localStorage.getItem(NAME_KEY) || ''; privateRoom = localStorage.getItem('brodzlet:private') === '1'; } catch (e) {}
 
   // ---------- messaging ----------
   // emit: host -> everyone (and the host's own screen). toHost: player -> host.
@@ -70,7 +89,14 @@
     menu();
   }
 
+  function cleanup() {
+    stopWatch();
+    if (announcer) { try { announcer.close(); } catch (e) {} announcer = null; }
+    chatList.textContent = ''; chat.unread = 0; toggleChat(false); chatBtn.hidden = true; toast.hidden = true;
+  }
+
   async function leave(closeAll) {
+    cleanup();
     if (net) {
       try { if (isHost) emit({ t: 'closed' }); else toHost({ t: 'bye' }); } catch (e) {}
       try { net.close(); } catch (e) {}
@@ -86,6 +112,7 @@
   }
 
   function fail(text) {
+    cleanup();
     if (net) { try { net.close(); } catch (e) {} }
     stopPlay();
     net = null; isHost = false; room = null;
@@ -122,6 +149,14 @@
     hostRow.append(
       btn('Host a Duel', 'bbig', host('duel')),
       btn('Host a Battle Royale', 'bbig', host('royale')));
+    const priv = h('label', 'bcheck');
+    const box2 = h('input'); box2.type = 'checkbox'; box2.checked = privateRoom;
+    box2.addEventListener('change', () => { privateRoom = box2.checked; try { localStorage.setItem('brodzlet:private', privateRoom ? '1' : '0'); } catch (e) {} });
+    priv.append(box2, h('span', null, 'Private room (hidden from the list, join by code only)'));
+    const roomsList = h('ul', 'brooms');
+    roomsList.append(h('li', 'bempty', 'Looking for open rooms…'));
+    const joinCode = c => { if (needName()) joinRoom(c); };
+    watchRooms(roomsList, joinCode);
     const joinRow = h('div', 'brow');
     joinRow.append(codeIn, btn('Join', 'bbtn primary', join));
     const rules = h('details', 'brules');
@@ -131,9 +166,74 @@
       h('p', null, 'Duel: two players, one random set. Battle Royale: 10 sets, each from a different random category.'));
     const local = window.BrodNet.isLocal() ? h('p', 'bnote', 'Local test mode: rooms only work between tabs on this computer.') : null;
     screen(h('h2', 'bh', 'Battle'), h('label', 'blabel', 'Your name'), name,
-      h('label', 'blabel', 'Host a game'), hostRow,
-      h('label', 'blabel', 'Or join with a room code'), joinRow, err, rules, ...(local ? [local] : []));
+      h('label', 'blabel', 'Open rooms'), roomsList,
+      h('label', 'blabel', 'Or join with a room code'), joinRow, err,
+      h('label', 'blabel', 'Host a game'), hostRow, priv, rules, ...(local ? [local] : []));
     (myName ? (prefill ? null : codeIn) : name)?.focus();
+  }
+
+  // ---------- open-room list ----------
+  function stopWatch() { if (watcher) { const w = watcher; watcher = null; Promise.resolve(w).then(x => x && x.close()).catch(() => {}); } }
+  function watchRooms(list, joinCode) {
+    stopWatch();
+    const render = rooms => {
+      if (!list.isConnected) return;
+      list.textContent = '';
+      const shown = rooms.filter(r => r && r.code).sort((a, b) => (a.phase === 'lobby' ? 0 : 1) - (b.phase === 'lobby' ? 0 : 1) || b.players - a.players);
+      if (!shown.length) { list.append(h('li', 'bempty', 'No open rooms right now. Host one!')); return; }
+      for (const r of shown) {
+        const li = h('li', 'broom');
+        const duel = r.mode === 'duel';
+        const where = r.phase === 'lobby' ? 'In lobby' : r.phase === 'play' ? (duel ? 'Playing' : `Set ${r.idx + 1} of ${r.n}`) : r.phase === 'final' ? 'Game over' : (duel ? 'Playing' : `Between sets (${r.idx + 1} of ${r.n})`);
+        const info = h('div', 'broominfo');
+        info.append(h('p', 'broomname', `${r.host}'s ${duel ? 'Duel' : 'Battle Royale'}`),
+          h('p', 'broommeta', `${r.players} ${r.players === 1 ? 'player' : 'players'}${duel ? ' of 2' : ''} · ${where} · ${r.code}`));
+        const full = duel && (r.players >= 2 || r.phase !== 'lobby');
+        const b = btn(full ? 'Full' : 'Join', 'bbtn small' + (full ? '' : ' primary'), () => joinCode(r.code));
+        b.disabled = full;
+        li.append(info, b);
+        list.append(li);
+      }
+    };
+    watcher = window.BrodNet.lobby(render).catch(() => {
+      if (list.isConnected) { list.textContent = ''; list.append(h('li', 'bempty', "Couldn't load open rooms. You can still join with a code.")); }
+      return null;
+    });
+  }
+
+  // ---------- chat ----------
+  function toggleChat(open) {
+    chat.open = open;
+    chatBox.hidden = !open;
+    if (open) { chat.unread = 0; badge.hidden = true; toast.hidden = true; chatList.scrollTop = chatList.scrollHeight; chatIn.focus(); }
+  }
+  chatBtn.addEventListener('click', () => toggleChat(!chat.open));
+  chatForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const text = chatIn.value.replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!text || !net) return;
+    if (Date.now() - chat.last < 1200) return;   // slow down spam
+    chat.last = Date.now();
+    chatIn.value = '';
+    shout({ t: 'chat', name: myName, text });
+  });
+  function addChat(m) {
+    if (roomView && roomView.chat === false && !m.sys) return;
+    const li = h('li', m.sys ? 'sys' : (m.from === me ? 'me' : null));
+    if (m.sys) li.textContent = m.text;
+    else li.append(h('b', null, (m.from === me ? 'You' : cleanName(m.name) || 'Player') + ': '), document.createTextNode(String(m.text).slice(0, 200)));
+    chatList.append(li);
+    while (chatList.children.length > 100) chatList.firstChild.remove();
+    chatList.scrollTop = chatList.scrollHeight;
+    if (!chat.open && !m.sys && m.from !== me) {
+      chat.unread++;
+      badge.textContent = String(chat.unread); badge.hidden = false;
+      if (!(play && !play.over)) {          // no pop-ups mid-question
+        toast.textContent = (cleanName(m.name) || 'Player') + ': ' + String(m.text).slice(0, 80);
+        toast.hidden = false;
+        clearTimeout(chat.toastT); chat.toastT = setTimeout(() => { toast.hidden = true; }, 3500);
+      }
+    }
   }
 
   // ---------- connecting ----------
@@ -141,6 +241,8 @@
     code = c;
     hostId = isHost ? me : null;
     roomView = null; lastBoard = null;
+    stopWatch();
+    chatList.textContent = '';
     screen(h('p', 'bp', 'Connecting…'));
     net = await window.BrodNet.open(c, me, { onMsg: onNet, onLeave });
     setCode(c);
@@ -149,8 +251,11 @@
   async function startHosting(mode) {
     isHost = true; hostId = me;
     const c = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
-    room = { mode, phase: 'lobby', players: new Map(), sets: [], idx: -1, part: [], results: new Map(), timer: null, ranks: {} };
+    room = { mode, phase: 'lobby', players: new Map(), sets: [], idx: -1, part: [], results: new Map(), timer: null, ranks: {}, chat: true, private: privateRoom };
     try { await connect(c); } catch (e) { return fail(e.message); }
+    if (!room.private) {
+      window.BrodNet.lobby(null).then(a => { if (room && net) { announcer = a; announce(); } else a.close(); }).catch(() => {});
+    }
     room.players.set(me, { id: me, name: myName, total: 0, left: false });
     broadcastRoom();
   }
@@ -175,8 +280,17 @@
     emit({
       t: 'room', code, mode: room.mode, phase: room.phase, idx: room.idx,
       n: room.sets.length || (room.mode === 'duel' ? 1 : ROYALE_SETS),
+      chat: room.chat, private: room.private,
       players: active().map(p => ({ id: p.id, name: p.name, total: p.total }))
     });
+    announce();
+  }
+  function announce() {
+    if (!announcer || !room) return;
+    try {
+      announcer.announce({ code, mode: room.mode, host: myName, players: active().length, phase: room.phase, idx: room.idx,
+        n: room.sets.length || (room.mode === 'duel' ? 1 : ROYALE_SETS) });
+    } catch (e) {}
   }
 
   function onHost(m) {
@@ -185,8 +299,10 @@
       const p = room.players.get(m.from);
       if (p && !p.left) { p.name = cleanName(m.name) || p.name; broadcastRoom(); return; }
       if (room.mode === 'duel' && active().length >= 2) { emit({ t: 'full', to: m.from }); return; }
-      room.players.set(m.from, { id: m.from, name: cleanName(m.name) || 'Player', total: 0, left: false });
+      const nm = cleanName(m.name) || 'Player';
+      room.players.set(m.from, { id: m.from, name: nm, total: 0, left: false });
       broadcastRoom();
+      emit({ t: 'chat', sys: true, text: nm + ' joined' });
     } else if (m.t === 'res') {
       if (room.phase !== 'play' || m.i !== room.idx || !room.part.includes(m.from)) return;
       room.results.set(m.from, { score: Math.max(0, Math.min(1000, m.score | 0)), correct: m.correct | 0, time: +m.time || SET_SECONDS });
@@ -200,6 +316,7 @@
     if (!p || id === me) return;
     if (room.phase === 'lobby') room.players.delete(id); else p.left = true;
     broadcastRoom();
+    emit({ t: 'chat', sys: true, text: p.name + ' left' });
     checkSetDone();
   }
 
@@ -274,8 +391,11 @@
 
   // ---------- client logic (everyone, host included) ----------
   function onClient(m) {
+    if (m.t === 'chat') { addChat(m); return; }
     if (m.t === 'room') {
       hostId = m.from; roomView = m;
+      chatBtn.hidden = m.chat === false;
+      if (m.chat === false) toggleChat(false);
       if (joinWaiter) joinWaiter();
       title.textContent = m.mode === 'duel' ? 'Duel' : 'Battle Royale';
       if (m.phase === 'lobby') lobby();
@@ -323,6 +443,14 @@
     }
     const count = h('p', 'bp', v.players.length + (v.players.length === 1 ? ' player' : ' players') + (v.mode === 'duel' ? ' of 2' : ''));
     const kids = [head, share, h('p', 'blabel', v.mode === 'duel' ? 'Duel: one random set of 5' : 'Battle Royale: 10 sets of 5'), count, list];
+    if (v.private) kids.push(h('p', 'bp small', '🔒 Private room: not in the open-room list.'));
+    if (isHost) {
+      const lab = h('label', 'bcheck');
+      const cb = h('input'); cb.type = 'checkbox'; cb.checked = room.chat;
+      cb.addEventListener('change', () => { room.chat = cb.checked; broadcastRoom(); });
+      lab.append(cb, h('span', null, 'Room chat on'));
+      kids.push(lab);
+    }
     if (isHost) {
       const n = v.players.length;
       const ready = v.mode === 'duel' ? n === 2 : n >= 1;
@@ -572,6 +700,7 @@
   document.getElementById('battleBtn').addEventListener('click', open);
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('battling')) return;
+    if (e.target.tagName === 'INPUT') return;
     if (play && !play.over && !play.locked && /^[1-4]$/.test(e.key)) {
       const b = main.querySelectorAll('.bopt')[+e.key - 1];
       if (b && !b.disabled) { e.preventDefault(); b.click(); }
