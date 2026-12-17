@@ -156,5 +156,7 @@ select{border-radius:6px;box-shadow:4px 4px 0 #0a1033}
 .ntitle{margin:0;font:400 clamp(32px,7vw,58px)/1.15 "Archivo Black",Inter,sans-serif;text-wrap:balance;color:#fff;text-shadow:5px 5px 0 #e2483d,10px 10px 0 #05081c;animation:slam .55s cubic-bezier(.2,1.6,.4,1) both}
 .nline{margin:0;font-size:clamp(17px,2.4vw,21px);line-height:1.45;color:#fff;opacity:.92}
 .nline a{color:var(--hi);font-weight:700;white-space:nowrap}
-.nbtn{margin-top:10px;animation:none}
+.nbtn{margin-top:10px}
+.notice{cursor:pointer}
+.nhint{margin:0;font-size:13px;opacity:.6}
 @media(max-width:600px){.ntitle{text-shadow:3px 3px 0 #e2483d,6px 6px 0 #05081c}}

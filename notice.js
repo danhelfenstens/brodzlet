@@ -44,9 +44,11 @@
     });
     const go = document.createElement('button');
     go.className = 'start on nbtn'; go.textContent = "Let's study";
-    go.addEventListener('click', close);
-    card.append(go);
+    const hint = document.createElement('p');
+    hint.className = 'nhint'; hint.textContent = 'Click anywhere to continue';
+    card.append(go, hint);
     box.append(card);
+    box.onclick = e => { if (!e.target.closest('a')) close(); };   // anywhere continues, except the phone link
     box.hidden = false;
     document.addEventListener('keydown', onKey, true);
     setTimeout(() => go.focus(), 50);
