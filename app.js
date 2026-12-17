@@ -200,6 +200,7 @@
 
   document.addEventListener('keydown', e => {
     if (document.body.classList.contains('battling')) return;
+    if (!document.getElementById('notice').hidden) return;
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key.toLowerCase();
     if (e.key === 'ArrowRight') { go(1); e.preventDefault(); }

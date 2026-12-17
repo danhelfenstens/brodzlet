@@ -49,6 +49,7 @@
     intro.classList.add('gone');
     intro.setAttribute('aria-hidden', 'true');
     setTimeout(() => { intro.hidden = true; }, 500);
+    if (window.showNotice) window.showNotice();
   }
   function advance() {
     if (stage === 'gate') showCredits();

@@ -146,3 +146,15 @@ select{border-radius:6px;box-shadow:4px 4px 0 #0a1033}
 .gatego{font:400 clamp(26px,5vw,44px)/1.1 "Archivo Black",Inter,sans-serif;margin:0;color:#fff;text-shadow:4px 4px 0 #05081c;animation:breathe 1.6s ease-in-out infinite}
 .gatehint{margin:0;font-weight:500;opacity:.75}
 @keyframes breathe{0%,100%{opacity:1}50%{opacity:.55}}
+
+/* ---------- Announcement ---------- */
+.notice{position:fixed;inset:0;z-index:48;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1a2a8a 0%,#0b1238 60%,#05081c 100%);transition:opacity .35s;animation:fadeIn .4s ease-out both}
+.notice[hidden]{display:none}
+.notice.gone{opacity:0}
+.ncard{max-width:560px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.nmoon{margin:0;font-size:56px;line-height:1;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.ntitle{margin:0;font:400 clamp(32px,7vw,58px)/1.15 "Archivo Black",Inter,sans-serif;text-wrap:balance;color:#fff;text-shadow:5px 5px 0 #e2483d,10px 10px 0 #05081c;animation:slam .55s cubic-bezier(.2,1.6,.4,1) both}
+.nline{margin:0;font-size:clamp(17px,2.4vw,21px);line-height:1.45;color:#fff;opacity:.92}
+.nline a{color:var(--hi);font-weight:700;white-space:nowrap}
+.nbtn{margin-top:10px;animation:none}
+@media(max-width:600px){.ntitle{text-shadow:3px 3px 0 #e2483d,6px 6px 0 #05081c}}
